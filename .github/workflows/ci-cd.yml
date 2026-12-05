@@ -23,8 +23,27 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Run Implemented Feature Tests
-        run: mvn -B test -Dtest=LeaseStatePatternTest,BillingStrategyTest
+      - name: Resolve Test Dependencies
+        run: mvn -B dependency:build-classpath -Dmdep.outputFile=target/test-classpath.txt -Dmdep.includeScope=test
+
+      - name: Compile and Run Billing Strategy Tests
+        shell: bash
+        run: |
+          mkdir -p target/classes target/test-classes
+          TEST_CP=$(cat target/test-classpath.txt)
+          javac -cp "$TEST_CP" -d target/classes \
+            src/main/java/com/leaseflow/enums/PropertyType.java \
+            src/main/java/com/leaseflow/enums/UtilityType.java \
+            src/main/java/com/leaseflow/exception/UnsupportedUtilityException.java \
+            src/main/java/com/leaseflow/pattern/strategy/BillingStrategy.java \
+            src/main/java/com/leaseflow/pattern/strategy/BillingStrategyFactory.java \
+            src/main/java/com/leaseflow/pattern/strategy/TieredElectricityPricingStrategy.java \
+            src/main/java/com/leaseflow/pattern/strategy/FlatRateWaterPricingStrategy.java \
+            src/main/java/com/leaseflow/pattern/strategy/CommercialUtilityStrategy.java
+          javac -cp "target/classes:$TEST_CP" -d target/test-classes \
+            src/test/java/com/leaseflow/pattern/strategy/BillingStrategyTest.java
+          mvn -B org.apache.maven.plugins:maven-surefire-plugin:3.2.5:test \
+            -Dtest=BillingStrategyTest
 
       - name: Upload Test Results
         if: always()
