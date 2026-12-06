@@ -143,10 +143,7 @@ async function loadLeases() {
             });
             const emptyBtn = document.getElementById('emptyNewLeaseBtn');
             if (emptyBtn) {
-                emptyBtn.onclick = () => {
-                    const modalEl = new window.bootstrap.Modal(document.getElementById('createLeaseModal'));
-                    modalEl.show();
-                };
+                emptyBtn.onclick = openCreateLeaseModal;
             }
             return;
         }
@@ -210,11 +207,68 @@ async function loadLeases() {
     }
 }
 
+async function openCreateLeaseModal() {
+    const modalEl = document.getElementById('createLeaseModal');
+    const form = document.getElementById('createLeaseForm');
+    const unitSelect = document.getElementById('leaseUnitSelect');
+    const lookupResult = document.getElementById('tenantLookupResult');
+    const tenantIdInput = document.getElementById('selectedTenantId');
+
+    if (!modalEl || !form || !unitSelect) return;
+    const bsModal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
+
+    form.reset();
+    clearFormErrors(form);
+    if (lookupResult) lookupResult.innerHTML = '';
+    if (tenantIdInput) tenantIdInput.value = '';
+
+    // Default dates: today and 1 year later
+    const today = new Date().toISOString().split('T')[0];
+    const nextYear = new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0];
+    form.startDate.value = today;
+    form.endDate.value = nextYear;
+
+    bsModal.show();
+
+    // Populate Units
+    unitSelect.innerHTML = '<option value="">Loading available units...</option>';
+    try {
+        const props = await api.get('/api/v1/properties', { size: 50 });
+        if (!props || !Array.isArray(props.content)) {
+            throw new Error('Unexpected response while loading properties.');
+        }
+        const propertyUnits = await Promise.all(props.content.map(async property => {
+            const units = await api.get(`/api/v1/properties/${property.id}/units`);
+            if (!Array.isArray(units)) {
+                throw new Error('Unexpected response while loading property units.');
+            }
+            return { property, units };
+        }));
+        let unitsHtml = '<option value="">-- Choose Unit --</option>';
+
+        propertyUnits
+            .filter(({ units }) => Array.isArray(units) && units.length > 0)
+            .forEach(({ property, units }) => {
+                unitsHtml += `<optgroup label="${escapeHtml(property.name)}">`;
+                units.forEach(u => {
+                    unitsHtml += `<option value="${u.id}">${escapeHtml(property.name)} - Unit ${escapeHtml(u.unitNumber)} (${u.status})</option>`;
+                });
+                unitsHtml += '</optgroup>';
+            });
+
+        unitSelect.innerHTML = unitsHtml === '<option value="">-- Choose Unit --</option>'
+            ? '<option value="">No rental units found. Add a property and unit first.</option>'
+            : unitsHtml;
+    } catch (err) {
+        unitSelect.innerHTML = '<option value="">Could not load units. Close and reopen to retry.</option>';
+        toast.error('Failed to load rental units: ' + err.message);
+    }
+}
+
 async function initCreateLeaseModal() {
     const openBtn = document.getElementById('openNewLeaseBtn');
     const modalEl = document.getElementById('createLeaseModal');
     const form = document.getElementById('createLeaseForm');
-    const unitSelect = document.getElementById('leaseUnitSelect');
     const searchBtn = document.getElementById('searchTenantBtn');
     const searchInput = document.getElementById('tenantSearchEmail');
     const lookupResult = document.getElementById('tenantLookupResult');
@@ -222,44 +276,10 @@ async function initCreateLeaseModal() {
     const saveBtn = document.getElementById('saveLeaseBtn');
 
     if (!modalEl) return;
-    const bsModal = new window.bootstrap.Modal(modalEl);
+    const bsModal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
 
     if (openBtn) {
-        openBtn.onclick = async () => {
-            form.reset();
-            clearFormErrors(form);
-            lookupResult.innerHTML = '';
-            tenantIdInput.value = '';
-
-            // Default dates: today and 1 year later
-            const today = new Date().toISOString().split('T')[0];
-            const nextYear = new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0];
-            form.startDate.value = today;
-            form.endDate.value = nextYear;
-
-            bsModal.show();
-
-            // Populate Units
-            try {
-                const props = await api.get('/api/v1/properties', { size: 50 });
-                const propList = props.content || [];
-                let unitsHtml = '<option value="">-- Choose Unit --</option>';
-
-                for (const p of propList) {
-                    const units = await api.get(`/api/v1/properties/${p.id}/units`);
-                    if (units && units.length > 0) {
-                        unitsHtml += `<optgroup label="${escapeHtml(p.name)}">`;
-                        units.forEach(u => {
-                            unitsHtml += `<option value="${u.id}">${escapeHtml(p.name)} - Unit ${escapeHtml(u.unitNumber)} (${u.status})</option>`;
-                        });
-                        unitsHtml += `</optgroup>`;
-                    }
-                }
-                unitSelect.innerHTML = unitsHtml;
-            } catch (err) {
-                unitSelect.innerHTML = '<option value="">Failed to load units</option>';
-            }
-        };
+        openBtn.onclick = openCreateLeaseModal;
     }
 
     if (searchBtn) {

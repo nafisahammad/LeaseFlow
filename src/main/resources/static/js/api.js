@@ -24,6 +24,8 @@ class ApiClient {
     async request(endpoint, options = {}) {
         const url = `${this.baseUrl}${endpoint}`;
         const headers = new Headers(options.headers || {});
+        const controller = new AbortController();
+        const timeoutId = window.setTimeout(() => controller.abort(), 60000);
 
         if (!headers.has('Content-Type') && !(options.body instanceof FormData)) {
             headers.set('Content-Type', 'application/json');
@@ -36,7 +38,8 @@ class ApiClient {
 
         const config = {
             ...options,
-            headers
+            headers,
+            signal: controller.signal
         };
 
         try {
@@ -87,8 +90,15 @@ class ApiClient {
             if (error instanceof ApiError) {
                 throw error;
             }
+            if (error.name === 'AbortError') {
+                const message = 'Request timed out. Please try again.';
+                toast.error(message);
+                throw new ApiError(message, 408);
+            }
             toast.error('Network communication error. Check your connection.');
             throw new ApiError(error.message || 'Network error', 0);
+        } finally {
+            window.clearTimeout(timeoutId);
         }
     }
 

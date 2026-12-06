@@ -71,12 +71,6 @@ export function renderLogin() {
                     <div class="mt-4 pt-3 border-top text-center text-muted small">
                         Don't have an account yet? <a href="#/register" class="fw-semibold text-primary text-decoration-none">Create an account</a>
                     </div>
-
-                    <div class="mt-4 p-3 rounded bg-body-tertiary border text-start small">
-                        <div class="fw-bold mb-1"><i class="bi bi-key me-1"></i>Demo Accounts:</div>
-                        <div><strong>Landlord:</strong> <code>landlord1@leaseflow.dev</code> / <code>Landlord@123</code></div>
-                        <div><strong>Tenant:</strong> <code>tenant1@leaseflow.dev</code> / <code>Tenant@123</code></div>
-                    </div>
                 </div>
             </div>
         </div>
