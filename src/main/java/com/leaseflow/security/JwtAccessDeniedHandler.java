@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -28,12 +29,11 @@ public class JwtAccessDeniedHandler implements AccessDeniedHandler {
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 
-        Map<String, Object> body = Map.of(
-                "success",   false,
-                "message",   "Access denied. You do not have permission to perform this action.",
-                "data",      (Object) null,
-                "timestamp", Instant.now().toString()
-        );
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", false);
+        body.put("message", "Access denied. You do not have permission to perform this action.");
+        body.put("data", null);
+        body.put("timestamp", Instant.now().toString());
         objectMapper.writeValue(response.getOutputStream(), body);
     }
 }

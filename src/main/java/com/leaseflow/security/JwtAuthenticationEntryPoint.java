@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -28,12 +29,11 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 
-        Map<String, Object> body = Map.of(
-                "success",   false,
-                "message",   "Authentication required. Please provide a valid Bearer token.",
-                "data",      (Object) null,
-                "timestamp", Instant.now().toString()
-        );
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", false);
+        body.put("message", "Authentication required. Please provide a valid Bearer token.");
+        body.put("data", null);
+        body.put("timestamp", Instant.now().toString());
         objectMapper.writeValue(response.getOutputStream(), body);
     }
 }
