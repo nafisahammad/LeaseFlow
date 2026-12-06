@@ -9,7 +9,7 @@ on:
 
 jobs:
   test-and-verify:
-    name: Current Feature Unit Tests
+    name: Build, Unit & Integration Tests
     runs-on: ubuntu-latest
 
     steps:
@@ -23,33 +23,37 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Resolve Test Dependencies
-        run: mvn -B dependency:build-classpath -Dmdep.outputFile=target/test-classpath.txt -Dmdep.includeScope=test
+      - name: Run all unit and integration tests
+        run: mvn -B clean verify
 
-      - name: Compile and Run Billing Strategy Tests
-        shell: bash
-        run: |
-          mkdir -p target/classes target/test-classes
-          TEST_CP=$(cat target/test-classpath.txt)
-          javac -cp "$TEST_CP" -d target/classes \
-            src/main/java/com/leaseflow/enums/PropertyType.java \
-            src/main/java/com/leaseflow/enums/UtilityType.java \
-            src/main/java/com/leaseflow/exception/UnsupportedUtilityException.java \
-            src/main/java/com/leaseflow/pattern/strategy/BillingStrategy.java \
-            src/main/java/com/leaseflow/pattern/strategy/BillingStrategyFactory.java \
-            src/main/java/com/leaseflow/pattern/strategy/TieredElectricityPricingStrategy.java \
-            src/main/java/com/leaseflow/pattern/strategy/FlatRateWaterPricingStrategy.java \
-            src/main/java/com/leaseflow/pattern/strategy/CommercialUtilityStrategy.java
-          javac -cp "target/classes:$TEST_CP" -d target/test-classes \
-            src/test/java/com/leaseflow/pattern/strategy/BillingStrategyTest.java
-          mvn -B org.apache.maven.plugins:maven-surefire-plugin:3.2.5:test \
-            -Dtest=BillingStrategyTest
-
-      - name: Upload Test Results
+      - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: surefire-reports
-          path: target/surefire-reports/
+          name: maven-test-results
+          if-no-files-found: ignore
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
 
+  docker-build:
+    name: Docker Container Build Check
+    needs: test-and-verify
+    runs-on: ubuntu-latest
 
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker Image (No Push)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: leaseflow:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
