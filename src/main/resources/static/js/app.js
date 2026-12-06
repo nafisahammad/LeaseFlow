@@ -15,6 +15,7 @@ import { renderLandlordReadings } from './pages/landlordReadings.js';
 import { renderLandlordInvoices } from './pages/landlordInvoices.js';
 import { renderInvoiceDetail } from './pages/invoiceDetail.js';
 import { renderTenantDashboard } from './pages/tenantDashboard.js';
+import { renderTenantLeases } from './pages/tenantLeases.js';
 import { renderTenantBills } from './pages/tenantBills.js';
 import { renderTenantPayments } from './pages/tenantPayments.js';
 
@@ -81,6 +82,11 @@ router.add('/landlord/invoices', () => renderLandlordInvoices(), {
 // ── Tenant Routes ───────────────────────────────────────────────────────────
 router.add('/tenant/dashboard', () => renderTenantDashboard(), {
     title: 'Tenant Portal',
+    roles: ['ROLE_TENANT', 'ROLE_ADMIN']
+});
+
+router.add('/tenant/leases', () => renderTenantLeases(), {
+    title: 'My Leases',
     roles: ['ROLE_TENANT', 'ROLE_ADMIN']
 });
 

@@ -131,17 +131,8 @@ async function loadInvoices() {
         if (invoices.length === 0) {
             container.innerHTML = renderEmptyState({
                 title: 'No Invoices Found',
-                description: 'No billing statements match the selected criteria.',
-                actionText: 'Generate Invoice',
-                actionBtnId: 'emptyGenInvoiceBtn'
+                description: 'No billing statements match the selected criteria.'
             });
-            const emptyBtn = document.getElementById('emptyGenInvoiceBtn');
-            if (emptyBtn) {
-                emptyBtn.onclick = () => {
-                    const modalEl = new window.bootstrap.Modal(document.getElementById('quickGenerateModal'));
-                    modalEl.show();
-                };
-            }
             return;
         }
 

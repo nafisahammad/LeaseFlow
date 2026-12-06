@@ -31,7 +31,9 @@ function renderContent(data) {
     const container = document.getElementById('tenantDashboardContainer');
     if (!container) return;
 
-    const lease = data.currentLease;
+    const activeLeases = (Array.isArray(data.activeLeases) && data.activeLeases.length > 0)
+        ? data.activeLeases
+        : (data.currentLease ? [data.currentLease] : []);
     const nextDue = data.nextDueInvoice;
     const outstanding = data.outstandingBalance || 0;
     const recentPayments = data.recentPayments || [];
@@ -102,13 +104,18 @@ function renderContent(data) {
             </div>
             <div class="col-md-4">
                 <div class="card kpi-card h-100">
-                    <div class="kpi-title">Current Lease Status</div>
-                    ${lease ? `
+                    <div class="kpi-title">${activeLeases.length > 1 ? 'Active Occupied Units' : 'Current Lease Status'}</div>
+                    ${activeLeases.length === 1 ? `
                         <div class="d-flex align-items-center gap-2 mt-1">
-                            ${renderLeaseBadge(lease.status)}
+                            ${renderLeaseBadge(activeLeases[0].status)}
                         </div>
                         <div class="small text-muted mt-2">
-                            ${escapeHtml(lease.propertyName)} (Unit ${escapeHtml(lease.unitNumber)})
+                            ${escapeHtml(activeLeases[0].propertyName)} (Unit ${escapeHtml(activeLeases[0].unitNumber)})
+                        </div>
+                    ` : activeLeases.length > 1 ? `
+                        <div class="kpi-value text-primary tabular-nums">${activeLeases.length} Units</div>
+                        <div class="small text-muted mt-2 text-truncate" title="${activeLeases.map(l => `${escapeHtml(l.propertyName)} - Unit ${escapeHtml(l.unitNumber)}`).join(', ')}">
+                            ${activeLeases.map(l => `Unit ${escapeHtml(l.unitNumber)}`).join(', ')}
                         </div>
                     ` : `
                         <div class="text-muted small mt-2">No active lease agreement found.</div>
@@ -119,36 +126,46 @@ function renderContent(data) {
         </div>
 
         <div class="row g-4">
-            <!-- Left: Current Lease Agreement Card -->
+            <!-- Left: Active Lease Agreements -->
             <div class="col-lg-7">
                 <div class="card h-100">
                     <div class="card-header d-flex justify-content-between align-items-center">
-                        <span class="fw-semibold"><i class="bi bi-file-earmark-text me-1 text-primary"></i>My Lease Agreement</span>
-                        ${lease ? `<a href="#/leases/${lease.id}" class="btn btn-sm btn-outline-primary">View Agreement Details</a>` : ''}
+                        <span class="fw-semibold"><i class="bi bi-file-earmark-text me-1 text-primary"></i>My Lease Agreement${activeLeases.length > 1 ? 's' : ''}</span>
+                        <a href="#/tenant/leases" class="btn btn-sm btn-link text-decoration-none">All Leases</a>
                     </div>
                     <div class="card-body">
-                        ${lease ? `
-                            <div class="row g-3 mb-3">
-                                <div class="col-sm-6">
-                                    <div class="p-3 rounded bg-body-tertiary border">
-                                        <div class="small text-muted">Rental Property</div>
-                                        <div class="fw-bold fs-6">${escapeHtml(lease.propertyName)}</div>
-                                        <div class="small text-secondary">Unit ${escapeHtml(lease.unitNumber)}</div>
-                                    </div>
-                                </div>
-                                <div class="col-sm-6">
-                                    <div class="p-3 rounded bg-body-tertiary border">
-                                        <div class="small text-muted">Monthly Rent &amp; Deposit</div>
-                                        <div class="fw-bold fs-6 tabular-nums text-primary">${formatCurrency(lease.baseRent)} / mo</div>
-                                        <div class="small text-secondary tabular-nums">Deposit: ${formatCurrency(lease.securityDeposit)}</div>
-                                    </div>
-                                </div>
-                            </div>
+                        ${activeLeases.length > 0 ? `
+                            <div class="d-flex flex-column gap-3">
+                                ${activeLeases.map(l => `
+                                    <div class="p-3 rounded border bg-body-tertiary">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                                            <div>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="fw-bold fs-6">${escapeHtml(l.propertyName)}</span>
+                                                    ${renderLeaseBadge(l.status)}
+                                                </div>
+                                                <div class="small text-secondary">Unit ${escapeHtml(l.unitNumber)} &bull; <span class="font-monospace">#LSE-${l.id}</span></div>
+                                            </div>
+                                            <a href="#/leases/${l.id}" class="btn btn-sm btn-outline-primary">View Details</a>
+                                        </div>
 
-                            <div class="d-flex justify-content-between py-2 border-top border-bottom small">
-                                <div><span class="text-muted">Start Date:</span> <strong>${formatDate(lease.startDate)}</strong></div>
-                                <div><span class="text-muted">End Date:</span> <strong>${formatDate(lease.endDate)}</strong></div>
-                                <div><span class="text-muted">Agreement:</span> <strong>#LSE-${lease.id}</strong></div>
+                                        <div class="row g-2 mb-2">
+                                            <div class="col-sm-6">
+                                                <div class="small text-muted">Monthly Rent</div>
+                                                <div class="fw-bold tabular-nums text-primary">${formatCurrency(l.baseRent)} / mo</div>
+                                            </div>
+                                            <div class="col-sm-6">
+                                                <div class="small text-muted">Security Deposit</div>
+                                                <div class="fw-semibold tabular-nums">${formatCurrency(l.securityDeposit)}</div>
+                                            </div>
+                                        </div>
+
+                                        <div class="d-flex flex-wrap justify-content-between gap-2 pt-2 border-top small text-muted">
+                                            <span>Start: <strong class="text-body">${formatDate(l.startDate)}</strong></span>
+                                            <span>End: <strong class="text-body">${formatDate(l.endDate)}</strong></span>
+                                        </div>
+                                    </div>
+                                `).join('')}
                             </div>
                         ` : `
                             <div class="p-4 text-center text-muted">

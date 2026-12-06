@@ -124,6 +124,7 @@ async function loadBills() {
                             <tr>
                                 <th style="width: 40px;"></th>
                                 <th>Invoice #</th>
+                                <th>Property &amp; Unit</th>
                                 <th>Billing Month</th>
                                 <th>Due Date</th>
                                 <th>Total</th>
@@ -145,6 +146,10 @@ async function loadBills() {
                                             </button>
                                         </td>
                                         <td class="font-monospace fw-semibold">#INV-${b.id}</td>
+                                        <td>
+                                            <div class="fw-semibold">${escapeHtml(b.propertyName || '—')}</div>
+                                            <small class="text-muted">${b.unitNumber ? `Unit ${escapeHtml(b.unitNumber)}` : ''}</small>
+                                        </td>
                                         <td><span class="badge bg-light text-dark border font-monospace">${escapeHtml(b.billingMonth)}</span></td>
                                         <td>${formatDate(b.dueDate)}</td>
                                         <td class="fw-bold tabular-nums">${formatCurrency(b.totalPayable)}</td>
@@ -169,7 +174,7 @@ async function loadBills() {
 
                                     <!-- Collapsible Itemized Line Items Breakdown -->
                                     <tr class="collapse-row d-none" id="breakdown-${b.id}">
-                                        <td colspan="9" class="p-0 bg-body-tertiary">
+                                        <td colspan="10" class="p-0 bg-body-tertiary">
                                             <div class="p-3 border-bottom">
                                                 <div class="small fw-bold text-uppercase text-muted mb-2">Itemized Statement Breakdown</div>
                                                 <div class="table-responsive">

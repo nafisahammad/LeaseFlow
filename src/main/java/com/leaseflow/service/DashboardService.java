@@ -74,13 +74,14 @@ public class DashboardService {
     public Map<String, Object> getTenantDashboard(Long tenantId) {
         Map<String, Object> data = new LinkedHashMap<>();
 
-        // Current active lease
+        // Active leases (support multiple units per tenant)
         List<Lease> leases = leaseService.findAllByTenant(tenantId);
-        Lease activeLease = leases.stream()
+        List<Lease> activeLeases = leases.stream()
                 .filter(l -> l.getStatus() == LeaseStatus.ACTIVE
                         || l.getStatus() == LeaseStatus.NOTICE_SERVED)
-                .findFirst().orElse(null);
-        data.put("currentLease", activeLease);
+                .toList();
+        data.put("currentLease", activeLeases.isEmpty() ? null : activeLeases.get(0));
+        data.put("activeLeases", activeLeases);
 
         // Next due invoice
         Invoice nextDue = invoiceService.findNextDueForTenant(tenantId);

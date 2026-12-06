@@ -130,6 +130,7 @@ export function renderTenantLayout(contentHtml, activeRoute) {
 
                         <nav class="nav d-none d-md-flex align-items-center gap-1 ms-3">
                             <a href="#/tenant/dashboard" class="nav-link py-1 px-3 rounded ${activeRoute === 'dashboard' ? 'fw-bold text-primary bg-primary-subtle' : 'text-secondary'}">Dashboard</a>
+                            <a href="#/tenant/leases" class="nav-link py-1 px-3 rounded ${activeRoute === 'leases' ? 'fw-bold text-primary bg-primary-subtle' : 'text-secondary'}">My Leases</a>
                             <a href="#/tenant/bills" class="nav-link py-1 px-3 rounded ${activeRoute === 'bills' ? 'fw-bold text-primary bg-primary-subtle' : 'text-secondary'}">My Bills</a>
                             <a href="#/tenant/payments" class="nav-link py-1 px-3 rounded ${activeRoute === 'payments' ? 'fw-bold text-primary bg-primary-subtle' : 'text-secondary'}">Payment History</a>
                         </nav>

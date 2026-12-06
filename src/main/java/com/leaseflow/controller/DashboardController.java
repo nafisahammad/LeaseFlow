@@ -70,6 +70,18 @@ public class DashboardController {
             responseData.put("currentLease", LeaseResponse.from(lease, leaseService.getAllowedActions(lease)));
         }
 
+        // Convert activeLeases to List<LeaseResponse> if present
+        if (responseData.get("activeLeases") instanceof List<?> activeLeases) {
+            List<LeaseResponse> leaseDtos = activeLeases.stream()
+                    .filter(l -> l instanceof Lease)
+                    .map(l -> {
+                        Lease lease = (Lease) l;
+                        return LeaseResponse.from(lease, leaseService.getAllowedActions(lease));
+                    })
+                    .toList();
+            responseData.put("activeLeases", leaseDtos);
+        }
+
         // Convert nextDueInvoice to InvoiceResponse if present
         if (responseData.get("nextDueInvoice") instanceof Invoice invoice) {
             responseData.put("nextDueInvoice", InvoiceResponse.from(invoice));
